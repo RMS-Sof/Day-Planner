@@ -1,0 +1,534 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Activity Reminder</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #ffffff;
+    --bg-secondary: #f5f5f3;
+    --bg-tertiary: #efede6;
+    --text-primary: #1a1a18;
+    --text-secondary: #6b6b66;
+    --text-tertiary: #9e9e99;
+    --border: rgba(0,0,0,0.12);
+    --border-md: rgba(0,0,0,0.22);
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --font: system-ui, -apple-system, 'Segoe UI', sans-serif;
+    --green-bg: #E1F5EE;
+    --green-border: #5DCAA5;
+    --green-text: #0F6E56;
+    --green-mid: #1D9E75;
+    --red-bg: #FCEBEB;
+    --red-border: #F09595;
+    --red-text: #A32D2D;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c;
+      --bg-secondary: #2a2a28;
+      --bg-tertiary: #242422;
+      --text-primary: #f0ede6;
+      --text-secondary: #9e9e99;
+      --text-tertiary: #6b6b66;
+      --border: rgba(255,255,255,0.12);
+      --border-md: rgba(255,255,255,0.22);
+      --green-bg: #04342C;
+      --green-border: #1D9E75;
+      --green-text: #9FE1CB;
+      --red-bg: #501313;
+      --red-border: #A32D2D;
+      --red-text: #F7C1C1;
+    }
+  }
+
+  body {
+    font-family: var(--font);
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 1.5rem 1rem;
+  }
+
+  #app {
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  .header-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .clock-block { display: flex; flex-direction: column; gap: 3px; }
+
+  .time-display {
+    font-size: 32px;
+    font-weight: 500;
+    color: var(--text-primary);
+    letter-spacing: 1.5px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .date-display { font-size: 14px; color: var(--text-secondary); }
+
+  .mode-controls { display: flex; align-items: center; gap: 8px; }
+
+  .mode-badge {
+    font-size: 12px;
+    padding: 4px 12px;
+    border-radius: var(--radius-md);
+    font-weight: 500;
+    border: 0.5px solid var(--border);
+    background: var(--bg-secondary);
+    color: var(--text-secondary);
+  }
+
+  .mode-badge.admin {
+    background: var(--green-bg);
+    color: var(--green-text);
+    border-color: var(--green-border);
+  }
+
+  .mode-toggle-btn {
+    font-size: 13px;
+    padding: 7px 16px;
+    border: 0.5px solid var(--border-md);
+    border-radius: var(--radius-md);
+    background: var(--bg);
+    color: var(--text-primary);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .mode-toggle-btn:hover { background: var(--bg-secondary); }
+
+  hr.divider {
+    border: none;
+    border-top: 0.5px solid var(--border);
+    margin-bottom: 1.25rem;
+  }
+
+  .slots-grid { display: flex; flex-direction: column; gap: 8px; }
+
+  .slot-tile {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 11px 14px;
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--bg);
+    transition: border-color 0.2s, background 0.2s;
+  }
+
+  .slot-tile.current {
+    border: 1.5px solid var(--green-mid);
+    background: var(--green-bg);
+  }
+
+  .slot-tile.past { opacity: 0.5; }
+
+  .time-label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    min-width: 68px;
+    padding-top: 2px;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .slot-tile.current .time-label { color: var(--green-text); }
+
+  .slot-content { flex: 1; min-width: 0; }
+
+  .activity-text {
+    font-size: 14px;
+    color: var(--text-primary);
+    line-height: 1.55;
+    word-break: break-word;
+  }
+
+  .slot-tile.current .activity-text { font-weight: 500; }
+
+  .empty-text {
+    font-size: 13px;
+    color: var(--text-tertiary);
+    font-style: italic;
+  }
+
+  .now-pill {
+    font-size: 11px;
+    padding: 3px 9px;
+    border-radius: 20px;
+    background: var(--green-mid);
+    color: #fff;
+    font-weight: 500;
+    flex-shrink: 0;
+    align-self: center;
+    margin-left: 2px;
+  }
+
+  .admin-actions {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    flex-shrink: 0;
+  }
+
+  .edit-btn, .reset-btn {
+    font-size: 12px;
+    padding: 5px 10px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    border: 0.5px solid var(--border-md);
+    background: var(--bg);
+    color: var(--text-secondary);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .edit-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+
+  .reset-btn:hover {
+    background: var(--red-bg);
+    color: var(--red-text);
+    border-color: var(--red-border);
+  }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.4);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+  }
+
+  .modal {
+    background: var(--bg);
+    border: 0.5px solid var(--border);
+    border-radius: var(--radius-lg);
+    padding: 1.5rem;
+    width: 340px;
+    max-width: 92vw;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.18);
+  }
+
+  .modal h3 {
+    font-size: 15px;
+    font-weight: 500;
+    margin-bottom: 4px;
+    color: var(--text-primary);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .modal .sub {
+    font-size: 12px;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+  }
+
+  .modal textarea, .modal input[type=password] {
+    width: 100%;
+    font-size: 13px;
+    padding: 9px 11px;
+    border: 0.5px solid var(--border-md);
+    border-radius: var(--radius-md);
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+    resize: vertical;
+    font-family: var(--font);
+    margin-bottom: 12px;
+    outline: none;
+  }
+
+  .modal textarea:focus, .modal input:focus {
+    border-color: var(--green-mid);
+    box-shadow: 0 0 0 2px rgba(29,158,117,0.15);
+  }
+
+  .modal-btns { display: flex; gap: 8px; justify-content: flex-end; }
+
+  .modal-btns button {
+    font-size: 13px;
+    padding: 7px 16px;
+    border-radius: var(--radius-md);
+    cursor: pointer;
+    border: 0.5px solid var(--border-md);
+    font-family: var(--font);
+  }
+
+  .btn-primary {
+    background: var(--green-mid);
+    color: #fff;
+    border-color: var(--green-mid);
+  }
+  .btn-primary:hover { background: var(--green-text); }
+
+  .btn-danger {
+    background: var(--red-text);
+    color: #fff;
+    border-color: var(--red-text);
+  }
+  .btn-danger:hover { opacity: 0.88; }
+
+  .btn-cancel { background: var(--bg); color: var(--text-secondary); }
+  .btn-cancel:hover { background: var(--bg-secondary); }
+
+  .error-msg {
+    font-size: 12px;
+    color: var(--red-text);
+    margin-bottom: 8px;
+    display: none;
+    padding: 6px 10px;
+    background: var(--red-bg);
+    border-radius: var(--radius-md);
+    border: 0.5px solid var(--red-border);
+  }
+
+  .confirm-activity {
+    font-size: 13px;
+    color: var(--text-secondary);
+    margin-bottom: 14px;
+    padding: 8px 10px;
+    background: var(--bg-secondary);
+    border-radius: var(--radius-md);
+    border-left: 2px solid var(--border-md);
+    font-style: italic;
+  }
+
+  footer {
+    text-align: center;
+    margin-top: 2rem;
+    font-size: 11px;
+    color: var(--text-tertiary);
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="header-bar">
+    <div class="clock-block">
+      <div class="time-display" id="time-disp">--:--:--</div>
+      <div class="date-display" id="date-disp">Loading...</div>
+    </div>
+    <div class="mode-controls">
+      <span class="mode-badge" id="mode-badge">User mode</span>
+      <button class="mode-toggle-btn" id="mode-btn" onclick="toggleMode()">
+        <i class="ti ti-lock" aria-hidden="true"></i> Admin login
+      </button>
+    </div>
+  </div>
+  <hr class="divider">
+  <div class="slots-grid" id="slots-grid"></div>
+  <footer>Activity Reminder &mdash; data saved locally in your browser</footer>
+</div>
+
+<script>
+const SLOTS = [];
+for (let h = 6; h <= 22; h++) {
+  let label;
+  if (h < 12) label = `${h}:00 AM`;
+  else if (h === 12) label = `12:00 PM`;
+  else label = `${h - 12}:00 PM`;
+  SLOTS.push({ hour: h, label });
+}
+
+let activities = {};
+try { activities = JSON.parse(localStorage.getItem('hodit_activities') || '{}'); } catch(e) {}
+
+let isAdmin = false;
+
+function saveActs() {
+  try { localStorage.setItem('hodit_activities', JSON.stringify(activities)); } catch(e) {}
+}
+
+function escHtml(s) {
+  return String(s)
+    .replace(/&/g,'&amp;')
+    .replace(/</g,'&lt;')
+    .replace(/>/g,'&gt;')
+    .replace(/"/g,'&quot;');
+}
+
+function tick() {
+  const now = new Date();
+  const h = now.getHours(), m = now.getMinutes(), s = now.getSeconds();
+  document.getElementById('time-disp').textContent =
+    `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  const days = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+  const months = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  document.getElementById('date-disp').textContent =
+    `${days[now.getDay()]}, ${months[now.getMonth()]} ${now.getDate()}, ${now.getFullYear()}`;
+  renderSlots(h);
+}
+
+function renderSlots(currentHour) {
+  const grid = document.getElementById('slots-grid');
+  grid.innerHTML = '';
+  SLOTS.forEach(slot => {
+    const isCurrent = slot.hour === currentHour;
+    const isPast = slot.hour < currentHour;
+    const act = activities[slot.hour] || '';
+    const tile = document.createElement('div');
+    tile.className = 'slot-tile' + (isCurrent ? ' current' : isPast ? ' past' : '');
+    let inner = `<div class="time-label">${slot.label}</div><div class="slot-content">`;
+    inner += act
+      ? `<div class="activity-text">${escHtml(act)}</div>`
+      : `<div class="empty-text">No activity set</div>`;
+    inner += `</div>`;
+    if (isCurrent) inner += `<span class="now-pill">Now</span>`;
+    if (isAdmin) {
+      inner += `<div class="admin-actions">
+        <button class="edit-btn" onclick="openEdit(${slot.hour})" title="Edit activity">
+          <i class="ti ti-edit" aria-hidden="true"></i> Edit
+        </button>
+        <button class="reset-btn" onclick="openReset(${slot.hour})" title="Clear activity">
+          <i class="ti ti-trash" aria-hidden="true"></i>
+        </button>
+      </div>`;
+    }
+    tile.innerHTML = inner;
+    grid.appendChild(tile);
+  });
+}
+
+function toggleMode() {
+  if (isAdmin) logoutAdmin();
+  else openPasswordModal();
+}
+
+function openPasswordModal() {
+  showModal(`
+    <h3><i class="ti ti-lock" aria-hidden="true"></i> Admin login</h3>
+    <p class="sub">Enter the admin password to unlock edit controls.</p>
+    <div class="error-msg" id="pw-err">Incorrect password. Please try again.</div>
+    <input type="password" id="pw-input" placeholder="Password" autocomplete="current-password"
+      onkeydown="if(event.key==='Enter')submitPassword()">
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="submitPassword()">Login</button>
+    </div>
+  `);
+  setTimeout(() => { const el = document.getElementById('pw-input'); if(el) el.focus(); }, 30);
+}
+
+function submitPassword() {
+  const val = (document.getElementById('pw-input')?.value || '');
+  if (val === 'HoDiT') {
+    isAdmin = true;
+    closeModal();
+    document.getElementById('mode-badge').textContent = 'Admin mode';
+    document.getElementById('mode-badge').className = 'mode-badge admin';
+    document.getElementById('mode-btn').innerHTML = '<i class="ti ti-logout" aria-hidden="true"></i> Logout';
+    tick();
+  } else {
+    const err = document.getElementById('pw-err');
+    if (err) err.style.display = 'block';
+    const inp = document.getElementById('pw-input');
+    if (inp) { inp.value = ''; inp.focus(); }
+  }
+}
+
+function logoutAdmin() {
+  isAdmin = false;
+  document.getElementById('mode-badge').textContent = 'User mode';
+  document.getElementById('mode-badge').className = 'mode-badge';
+  document.getElementById('mode-btn').innerHTML = '<i class="ti ti-lock" aria-hidden="true"></i> Admin login';
+  tick();
+}
+
+function openEdit(hour) {
+  const slot = SLOTS.find(s => s.hour === hour);
+  const cur = activities[hour] || '';
+  showModal(`
+    <h3><i class="ti ti-edit" aria-hidden="true"></i> Set activity</h3>
+    <p class="sub">${slot.label}</p>
+    <textarea id="act-input" rows="3" placeholder="Describe the activity for this time slot...">${escHtml(cur)}</textarea>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-primary" onclick="saveActivity(${hour})">Save</button>
+    </div>
+  `);
+  setTimeout(() => {
+    const el = document.getElementById('act-input');
+    if (el) { el.focus(); el.setSelectionRange(el.value.length, el.value.length); }
+  }, 30);
+}
+
+function saveActivity(hour) {
+  const val = (document.getElementById('act-input')?.value || '').trim();
+  if (val) activities[hour] = val;
+  else delete activities[hour];
+  saveActs();
+  closeModal();
+  tick();
+}
+
+function openReset(hour) {
+  const slot = SLOTS.find(s => s.hour === hour);
+  const act = activities[hour];
+  if (!act) return;
+  showModal(`
+    <h3><i class="ti ti-trash" aria-hidden="true"></i> Clear activity</h3>
+    <p class="sub">Remove the activity for <strong>${slot.label}</strong>?</p>
+    <div class="confirm-activity">${escHtml(act)}</div>
+    <div class="modal-btns">
+      <button class="btn-cancel" onclick="closeModal()">Cancel</button>
+      <button class="btn-danger" onclick="confirmReset(${hour})">Clear</button>
+    </div>
+  `);
+}
+
+function confirmReset(hour) {
+  delete activities[hour];
+  saveActs();
+  closeModal();
+  tick();
+}
+
+function showModal(html) {
+  closeModal();
+  const overlay = document.createElement('div');
+  overlay.className = 'modal-overlay';
+  overlay.id = 'modal-overlay';
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeModal(); });
+  const box = document.createElement('div');
+  box.className = 'modal';
+  box.innerHTML = html;
+  overlay.appendChild(box);
+  document.body.appendChild(overlay);
+}
+
+function closeModal() {
+  const el = document.getElementById('modal-overlay');
+  if (el) el.remove();
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
